@@ -22,7 +22,7 @@ catalogs:
 
   testing:
     msw: 2.14.2
-    vitest: 4.1.11
+    vitest: 4.1.12
 
   dev:
     tsx: 4.21.0
