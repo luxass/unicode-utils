@@ -23,10 +23,13 @@ jobs:
   check-releases:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # PR writes use the huginn-watch token, not GITHUB_TOKEN, so CI runs on the update PR.
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
       models: read
+    environment:
+      name: huginn
+      deployment: false
     if: github.repository == 'luxass/unicode-utils'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -102,6 +105,17 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: generate token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        if: ${{ github.event.inputs.dry-run != 'true' && steps.generate-diff.outputs.DIFF != '' }}
+        with:
+          client-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          repositories: unicode-utils
+          permission-contents: write
+          permission-pull-requests: write
+
       - name: create pull request
         uses: peter-evans/create-pull-request@c0f553fe549906ede9cf27b5156039d195d2ece0 # v8.1.0
         if: ${{ github.event.inputs.dry-run != 'true' && steps.generate-diff.outputs.DIFF != '' }}
@@ -109,6 +123,7 @@ jobs:
           DIFF: ${{ steps.generate-diff.outputs.DIFF }}
           COMMIT_MESSAGE: "${{ steps.pr-metadata.outputs.title || 'chore: update unicode data and generated files' }}"
         with:
+          token: ${{ steps.app-token.outputs.token }}
           commit-message: ${{ env.COMMIT_MESSAGE }}
           title: ${{ env.COMMIT_MESSAGE }}
           body: |
@@ -131,6 +146,6 @@ jobs:
             ucd-files/
             packages/parser/test/headers/generated/
           base: main
-          committer: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
-          author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+          committer: huginn-watch[bot] <273299945+huginn-watch[bot]@users.noreply.github.com>
+          author: huginn-watch[bot] <273299945+huginn-watch[bot]@users.noreply.github.com>
           reviewers: luxass
